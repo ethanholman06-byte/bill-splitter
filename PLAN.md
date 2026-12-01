@@ -17,7 +17,8 @@ and instantly see what each person pays. Used on phones at the table.
 ## Design
 - Mobile first, single column, max width ~480px centered on desktop.
 - Big tap targets (≥ 48px), large numbers, high contrast.
-- Supports light and dark themes via `prefers-color-scheme`.
+- Supports light and dark themes: follows the device by default, with a Dark mode toggle
+  in the header that remembers the choice (localStorage).
 - Footer: "Made for MIS325, Washington State University."
 
 ## Edge cases

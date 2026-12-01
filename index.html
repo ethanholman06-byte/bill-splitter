@@ -12,12 +12,30 @@
     --bg: #f6f7f9; --card: #ffffff; --text: #16181d; --muted: #5b6270;
     --line: #d9dce2; --accent: #1f6feb; --accent-text: #ffffff; --chip: #eef1f5;
   }
+  /* Dark mode: follows the device unless the toggle sets data-theme on <html>. */
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
       --bg: #0f1115; --card: #181b21; --text: #f1f3f6; --muted: #a3aab8;
       --line: #2c313a; --accent: #4c8dff; --accent-text: #0b0d10; --chip: #232832;
+      color-scheme: dark;
     }
   }
+  :root[data-theme="dark"] {
+    --bg: #0f1115; --card: #181b21; --text: #f1f3f6; --muted: #a3aab8;
+    --line: #2c313a; --accent: #4c8dff; --accent-text: #0b0d10; --chip: #232832;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 8px 0 20px; }
+  header h1 { margin: 0; }
+  .theme-toggle {
+    min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--card); color: var(--text); font: 600 .95rem/1 inherit; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px; touch-action: manipulation;
+    transition: border-color .15s;
+  }
+  .theme-toggle:hover { border-color: var(--accent); }
+  .theme-toggle svg { width: 18px; height: 18px; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
     margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -65,7 +83,13 @@
 </head>
 <body>
 <main>
-  <h1>Bill Splitter</h1>
+  <header>
+    <h1>Bill Splitter</h1>
+    <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <span>Dark mode</span>
+    </button>
+  </header>
 
   <section class="card">
     <label for="total">Bill total</label>
@@ -146,6 +170,33 @@
   $("people").addEventListener("blur", () => { $("people").value = getPeople(); update(); });
 
   update();
+
+  // Dark mode toggle: starts from the saved choice, else the device setting.
+  const root = document.documentElement;
+  const toggle = $("themeToggle");
+  const themeMeta = document.querySelectorAll('meta[name="theme-color"]');
+  const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+  let saved = null;
+  try { saved = localStorage.getItem("theme"); } catch (e) {}
+
+  function applyTheme(theme) {
+    root.dataset.theme = theme;
+    const dark = theme === "dark";
+    toggle.setAttribute("aria-pressed", String(dark));
+    themeMeta.forEach((m) => m.setAttribute("content", dark ? "#0f1115" : "#f6f7f9"));
+  }
+  applyTheme(saved === "dark" || saved === "light" ? saved : (systemDark.matches ? "dark" : "light"));
+
+  toggle.addEventListener("click", () => {
+    const next = root.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try { localStorage.setItem("theme", next); } catch (e) {}
+  });
+  systemDark.addEventListener("change", (e) => {
+    let stored = null;
+    try { stored = localStorage.getItem("theme"); } catch (err) {}
+    if (!stored) applyTheme(e.matches ? "dark" : "light");
+  });
 </script>
 </body>
 </html>
