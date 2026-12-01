@@ -29,7 +29,15 @@ and instantly see what each person pays. Used on phones at the table.
   "Some people pay 1¢ more" with the exact breakdown so the total is covered exactly.
 - Custom tip outside 0–100% → clamp.
 
+## Tech spec (from 6-2-2)
+- Rebuilt with Next.js (App Router) — the HTML versions live in `classic/`.
+- Supabase: email + password login (no email confirmation) and a `splits` table
+  (`supabase/schema.sql`) with Row Level Security so each user sees only their own splits.
+- Keys live in `.env.local` locally and in Vercel's Environment Variables — never in GitHub.
+
 ## Tasks
 - [x] Loop 1: split total + tip equally (this plan)
+- [x] Login page, History page, Save button (Supabase)
+- [ ] Deploy on Vercel and add environment variables
 - [ ] Loop 2: split by what each person ordered
 - [ ] Loop 3: several payers — show who pays whom
