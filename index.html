@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
+<title>Bill Splitter</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #16181d; --muted: #5b6270;
+    --line: #d9dce2; --accent: #1f6feb; --accent-text: #ffffff; --chip: #eef1f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --card: #181b21; --text: #f1f3f6; --muted: #a3aab8;
+      --line: #2c313a; --accent: #4c8dff; --accent-text: #0b0d10; --chip: #232832;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.4;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+             max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  main { max-width: 480px; margin: 0 auto; }
+  h1 { font-size: 1.75rem; margin: 8px 0 20px; text-wrap: balance; }
+  .sublabel { font-weight: 500; color: var(--muted); }
+  .chip, .stepper button { transition: background-color .15s, border-color .15s; }
+  .chip:hover, .stepper button:hover { border-color: var(--accent); }
+  .chip[aria-pressed="true"]:hover { filter: brightness(1.08); }
+  @media (prefers-reduced-motion: reduce) { .chip, .stepper button { transition: none; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+  label, .label { display: block; font-weight: 600; margin-bottom: 8px; }
+  input[type="text"] {
+    width: 100%; font-size: 1.5rem; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .money { position: relative; }
+  .money span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 1.5rem; color: var(--muted); }
+  .money input { padding-left: 34px; }
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+  .chip {
+    min-height: 52px; font-size: 1.1rem; font-weight: 600; border-radius: 12px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--chip); color: var(--text); touch-action: manipulation;
+  }
+  .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .stepper { display: grid; grid-template-columns: 64px 1fr 64px; gap: 8px; align-items: center; }
+  .stepper button {
+    height: 64px; font-size: 2rem; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--chip); color: var(--text); cursor: pointer; touch-action: manipulation;
+  }
+  .stepper input { text-align: center; }
+  .result { text-align: center; }
+  .per { font-size: 3.25rem; font-weight: 800; margin: 4px 0; font-variant-numeric: tabular-nums; }
+  .rows { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin-top: 16px; text-align: left; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .rows b { color: var(--text); text-align: right; }
+  .note { margin-top: 12px; font-size: .95rem; color: var(--muted); min-height: 1.4em; }
+  footer { text-align: center; color: var(--muted); font-size: .9rem; margin: 24px 0 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bill Splitter</h1>
+
+  <section class="card">
+    <label for="total">Bill total</label>
+    <div class="money"><span aria-hidden="true">$</span>
+      <input id="total" name="total" type="text" inputmode="decimal" autocomplete="off" placeholder="45.00…">
+    </div>
+  </section>
+
+  <section class="card">
+    <span class="label" id="tip-label">Tip</span>
+    <div class="chips" role="group" aria-labelledby="tip-label">
+      <button class="chip" type="button" data-tip="15">15%</button>
+      <button class="chip" type="button" data-tip="18">18%</button>
+      <button class="chip" type="button" data-tip="20" aria-pressed="true">20%</button>
+      <button class="chip" type="button" data-tip="25">25%</button>
+    </div>
+    <label for="tip" class="label sublabel">Custom tip %</label>
+    <input id="tip" name="tip" type="text" inputmode="decimal" autocomplete="off" value="20">
+  </section>
+
+  <section class="card">
+    <label for="people">Number of people</label>
+    <div class="stepper">
+      <button type="button" id="minus" aria-label="Remove a person">−</button>
+      <input id="people" name="people" type="text" inputmode="numeric" autocomplete="off" value="2">
+      <button type="button" id="plus" aria-label="Add a person">+</button>
+    </div>
+  </section>
+
+  <section class="card result" aria-live="polite">
+    <div class="label">Each person pays</div>
+    <div class="per" id="per">$0.00</div>
+    <div class="rows">
+      <span>Tip</span><b id="tipAmt">$0.00</b>
+      <span>Total with tip</span><b id="grand">$0.00</b>
+    </div>
+    <div class="note" id="note"></div>
+  </section>
+
+  <footer>Made for MIS325, Washington State University.</footer>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fmt = (cents) => "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const num = (s) => { const n = parseFloat(String(s).replace(/[^0-9.]/g, "")); return Number.isFinite(n) && n > 0 ? n : 0; };
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+  function getPeople() { return clamp(Math.round(num($("people").value)) || 1, 1, 50); }
+
+  function update() {
+    const billCents = Math.round(num($("total").value) * 100);
+    const tipPct = clamp(num($("tip").value), 0, 100);
+    const tipCents = Math.round(billCents * tipPct / 100);
+    const totalCents = billCents + tipCents;
+    const people = getPeople();
+
+    // Split in whole cents so the shares always add up to the exact total.
+    const base = Math.floor(totalCents / people);
+    const extra = totalCents % people; // this many people pay 1¢ more
+
+    $("per").textContent = fmt(extra ? base + 1 : base);
+    $("tipAmt").textContent = fmt(tipCents);
+    $("grand").textContent = fmt(totalCents);
+    $("note").textContent = extra
+      ? `${extra} ${extra === 1 ? "person pays" : "people pay"} ${fmt(base + 1)}, ${people - extra} ${people - extra === 1 ? "pays" : "pay"} ${fmt(base)}.`
+      : "";
+
+    document.querySelectorAll(".chip").forEach((c) =>
+      c.setAttribute("aria-pressed", String(Number(c.dataset.tip) === tipPct)));
+  }
+
+  document.querySelectorAll(".chip").forEach((c) =>
+    c.addEventListener("click", () => { $("tip").value = c.dataset.tip; update(); }));
+  $("minus").addEventListener("click", () => { $("people").value = clamp(getPeople() - 1, 1, 50); update(); });
+  $("plus").addEventListener("click", () => { $("people").value = clamp(getPeople() + 1, 1, 50); update(); });
+  ["total", "tip", "people"].forEach((id) => $(id).addEventListener("input", update));
+  $("people").addEventListener("blur", () => { $("people").value = getPeople(); update(); });
+
+  update();
+</script>
+</body>
+</html>

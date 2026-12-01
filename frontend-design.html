@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guest check — Bill Splitter</title>
+<style>
+  :root {
+    --paper: #E8F0E0; --rule: #7FA38A; --print: #2E5A3C; --ink: #26302A;
+    --stamp: #C2362F; --table: #1F2D25;
+    --form: "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", "Helvetica Neue", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--table); }
+  body {
+    margin: 0; min-height: 100vh; font-family: var(--form); color: var(--ink);
+    background: radial-gradient(120% 80% at 50% 0%, #2B3D32 0%, var(--table) 70%);
+    padding: max(20px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+             max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  }
+  .check {
+    max-width: 420px; margin: 0 auto; background: var(--paper);
+    border-radius: 3px; padding: 22px 22px 26px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
+  }
+  .head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--print); padding-bottom: 10px; }
+  h1 { margin: 0; font-size: 2rem; font-weight: 700; color: var(--print); letter-spacing: -.01em; }
+  .head p { margin: 0; color: var(--print); font-size: 1rem; }
+
+  .line { display: grid; grid-template-columns: 6rem 1fr; align-items: center; gap: 10px; padding: 14px 0 6px; border-bottom: 1px solid var(--rule); }
+  .line label, .line .lbl { color: var(--print); font-size: 1.05rem; }
+  .field { display: flex; align-items: baseline; gap: 4px; }
+  .field span { color: var(--print); font-size: 1.6rem; }
+  input {
+    width: 100%; min-width: 0; border: 0; background: transparent; color: var(--ink);
+    font: 600 1.9rem/1.1 var(--form); font-variant-numeric: tabular-nums; padding: 4px 2px;
+    border-radius: 2px;
+  }
+  input::placeholder { color: rgba(38,48,42,.35); }
+  :focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
+
+  .tips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .tips button {
+    min-width: 52px; min-height: 48px; border: 1.5px solid var(--print); background: transparent;
+    color: var(--print); font: 600 1.1rem var(--form); border-radius: 24px; cursor: pointer; touch-action: manipulation;
+  }
+  .tips button[aria-pressed="true"] { background: var(--print); color: var(--paper); }
+  .tips .custom { display: flex; align-items: baseline; width: 3.6rem; }
+  .tips .custom input { font-size: 1.3rem; text-align: right; border-bottom: 1.5px dashed var(--rule); border-radius: 0; }
+  .tips .custom span { font-size: 1.1rem; color: var(--print); }
+
+  .guests { display: flex; align-items: center; gap: 10px; }
+  .guests button {
+    width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--print); background: transparent;
+    color: var(--print); font: 500 1.6rem/1 var(--form); cursor: pointer; touch-action: manipulation;
+  }
+  .guests input { width: 3.2rem; text-align: center; }
+
+  .sums { margin-top: 14px; display: grid; grid-template-columns: 1fr auto; row-gap: 4px; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+  .sums dt { color: var(--print); }
+  .sums dd { margin: 0; text-align: right; font-weight: 600; }
+
+  .box { margin-top: 18px; border: 2px solid var(--print); padding: 14px 16px 16px; position: relative; }
+  .box .lbl { color: var(--print); font-size: 1.1rem; }
+  .stamp {
+    display: inline-block; margin-top: 6px; color: var(--stamp); font-weight: 700;
+    font-size: clamp(3rem, 15vw, 4.25rem); line-height: 1; font-variant-numeric: tabular-nums;
+    border: 3px solid var(--stamp); border-radius: 6px; padding: 6px 12px 4px; transform: rotate(-3deg);
+    mix-blend-mode: multiply; opacity: .92;
+  }
+  .stamp.thunk { animation: thunk .22s ease-out; }
+  @keyframes thunk { 0% { transform: rotate(-3deg) scale(1.12); opacity: .5; } 100% { transform: rotate(-3deg) scale(1); opacity: .92; } }
+  @media (prefers-reduced-motion: reduce) { .stamp.thunk { animation: none; } }
+  .note { margin: 10px 0 0; font-size: 1rem; min-height: 1.3em; }
+
+  footer { text-align: center; color: #A9BFAF; font-size: .95rem; margin: 22px 0 6px; }
+</style>
+</head>
+<body>
+<main class="check">
+  <div class="head">
+    <h1>Guest check</h1>
+    <p>Split it evenly</p>
+  </div>
+
+  <div class="line">
+    <label for="total">Bill total</label>
+    <div class="field"><span aria-hidden="true">$</span>
+      <input id="total" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00">
+    </div>
+  </div>
+
+  <div class="line">
+    <span class="lbl" id="tip-label">Tip</span>
+    <div class="tips" role="group" aria-labelledby="tip-label">
+      <button type="button" data-tip="15">15</button>
+      <button type="button" data-tip="18">18</button>
+      <button type="button" data-tip="20" aria-pressed="true">20</button>
+      <label class="custom"><input id="tip" type="text" inputmode="decimal" autocomplete="off" value="20" aria-label="Tip percent"><span>%</span></label>
+    </div>
+  </div>
+
+  <div class="line">
+    <label for="people">Guests</label>
+    <div class="guests">
+      <button type="button" id="minus" aria-label="Remove a guest">−</button>
+      <input id="people" type="text" inputmode="numeric" autocomplete="off" value="2">
+      <button type="button" id="plus" aria-label="Add a guest">+</button>
+    </div>
+  </div>
+
+  <dl class="sums">
+    <dt>Tip</dt><dd id="tipAmt">$0.00</dd>
+    <dt>Total with tip</dt><dd id="grand">$0.00</dd>
+  </dl>
+
+  <div class="box" aria-live="polite">
+    <div class="lbl">Each guest pays</div>
+    <div class="stamp" id="per">$0.00</div>
+    <p class="note" id="note"></p>
+  </div>
+</main>
+
+<footer>Made for MIS325, Washington State University.</footer>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fmt = (c) => "$" + (c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const num = (s) => { const n = parseFloat(String(s).replace(/[^0-9.]/g, "")); return Number.isFinite(n) && n > 0 ? n : 0; };
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+  const getPeople = () => clamp(Math.round(num($("people").value)) || 1, 1, 50);
+  let last = "";
+
+  function update() {
+    const bill = Math.round(num($("total").value) * 100);
+    const pct = clamp(num($("tip").value), 0, 100);
+    const tip = Math.round(bill * pct / 100);
+    const total = bill + tip;
+    const n = getPeople();
+    const base = Math.floor(total / n), extra = total % n;
+    const per = fmt(extra ? base + 1 : base);
+
+    if (per !== last) { const s = $("per"); s.classList.remove("thunk"); void s.offsetWidth; s.classList.add("thunk"); last = per; }
+    $("per").textContent = per;
+    $("tipAmt").textContent = fmt(tip);
+    $("grand").textContent = fmt(total);
+    $("note").textContent = extra
+      ? `${extra} ${extra === 1 ? "guest pays" : "guests pay"} ${fmt(base + 1)} and ${n - extra} ${n - extra === 1 ? "pays" : "pay"} ${fmt(base)}, so the check comes out exact.`
+      : "";
+    document.querySelectorAll("[data-tip]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.tip) === pct)));
+  }
+
+  document.querySelectorAll("[data-tip]").forEach((b) => b.addEventListener("click", () => { $("tip").value = b.dataset.tip; update(); }));
+  $("minus").addEventListener("click", () => { $("people").value = clamp(getPeople() - 1, 1, 50); update(); });
+  $("plus").addEventListener("click", () => { $("people").value = clamp(getPeople() + 1, 1, 50); update(); });
+  ["total", "tip", "people"].forEach((id) => $(id).addEventListener("input", update));
+  $("people").addEventListener("blur", () => { $("people").value = getPeople(); update(); });
+  update();
+</script>
+</body>
+</html>
